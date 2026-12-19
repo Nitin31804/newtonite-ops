@@ -10,6 +10,7 @@ export interface DispatchedNotification {
   timestamp: string;
 }
 
+const MAX_NOTIFICATION_LOG = 500;
 export const dispatchedNotificationsLog: DispatchedNotification[] = [];
 
 export interface ProcessResult {
@@ -21,6 +22,7 @@ export interface ProcessResult {
 export class OutboxWorker {
   private isRunning = false;
   private intervalTimer: NodeJS.Timeout | null = null;
+  private purgeTimer: NodeJS.Timeout | null = null;
   private database: Knex;
 
   constructor(database: Knex = db) {
@@ -280,6 +282,9 @@ export class OutboxWorker {
       }
 
       dispatchedNotificationsLog.push(notification);
+      if (dispatchedNotificationsLog.length > MAX_NOTIFICATION_LOG) {
+        dispatchedNotificationsLog.splice(0, dispatchedNotificationsLog.length - MAX_NOTIFICATION_LOG);
+      }
       console.log(`[OUTBOX NOTIFICATION DELIVERED] ${notification.channel} -> ${notification.recipient}: ${notification.title}`);
     }
   }
@@ -307,8 +312,14 @@ export class OutboxWorker {
     if (this.isRunning) return;
     this.isRunning = true;
 
-    // Run housekeeping cleanup on startup
+    // Run housekeeping cleanup on startup and every 6 hours thereafter
     this.purgeStaleData().catch((err) => console.error('Initial purge error:', err));
+    this.purgeTimer = setInterval(() => {
+      this.purgeStaleData().catch((err) => console.error('Scheduled purge error:', err));
+    }, 6 * 60 * 60 * 1000);
+    if (typeof this.purgeTimer.unref === 'function') {
+      this.purgeTimer.unref();
+    }
 
     this.intervalTimer = setInterval(async () => {
       try {
@@ -327,6 +338,10 @@ export class OutboxWorker {
     if (this.intervalTimer) {
       clearInterval(this.intervalTimer);
       this.intervalTimer = null;
+    }
+    if (this.purgeTimer) {
+      clearInterval(this.purgeTimer);
+      this.purgeTimer = null;
     }
     this.isRunning = false;
   }

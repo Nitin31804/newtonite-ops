@@ -2,9 +2,6 @@ import { Response, NextFunction } from 'express';
 import { db } from '../config/database.js';
 import { AuthenticatedRequest } from './auth.js';
 
-// Global registry of keys currently being actively processed by this Node.js instance
-export const activeInFlightKeys = new Set<string>();
-
 export async function idempotencyMiddleware(
   req: AuthenticatedRequest,
   res: Response,
@@ -83,6 +80,13 @@ export async function idempotencyMiddleware(
     } catch (insertError: any) {
       // Primary key constraint violation: Another concurrent request claimed this key first
       const raced = await db('idempotency_keys').where({ key: idempotencyKey }).first();
+      if (raced && raced.user_id !== userId) {
+        // Never leak another user's cached response body on a key collision
+        res.status(409).json({
+          error: 'Conflict: Idempotency-Key is already reserved by another account. Please retry with a new key.',
+        });
+        return;
+      }
       if (raced && raced.status_code > 0) {
         if (
           raced.endpoint !== endpoint ||
@@ -94,7 +98,12 @@ export async function idempotencyMiddleware(
           return;
         }
         res.setHeader('X-Idempotency-Hit', 'true');
-        res.status(raced.status_code).json(JSON.parse(raced.response_body));
+        res.status(raced.status_code);
+        try {
+          res.json(JSON.parse(raced.response_body));
+        } catch {
+          res.send(raced.response_body);
+        }
         return;
       }
       res.status(409).json({
@@ -194,6 +203,9 @@ export async function idempotencyMiddleware(
     next();
   } catch (error) {
     console.error('Idempotency error:', error);
-    next();
+    // Fail closed so a transient DB error never silently executes a mutating request twice
+    res.status(503).json({
+      error: 'Service Unavailable: Idempotency guard temporarily unavailable. Please retry safely.',
+    });
   }
 }
