@@ -1,7 +1,7 @@
 {
   "name": "newtonite-ops",
   "version": "1.0.0",
-  "description": "Newtonite Operations Platform - Operations Under Pressure Challenge",
+  "description": "High-concurrency internal operations platform with atomic claims, optimistic locking, idempotency leases & transactional outbox",
   "private": true,
   "scripts": {
     "dev:backend": "npm run dev --prefix backend",
@@ -20,6 +20,6 @@
     "optimistic-locking",
     "outbox-pattern"
   ],
-  "author": "Newtonite Engineering Candidate",
+  "author": "Nitin Tripathi",
   "license": "MIT"
 }
