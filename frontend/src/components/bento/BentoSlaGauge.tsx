@@ -26,10 +26,13 @@ export const BentoSlaGauge: React.FC<BentoSlaGaugeProps> = ({ currentItem, urgen
   }
 
   // Radial calculation (radius 68, circumference ~ 427)
+  const targetHours = currentItem?.priority === 'URGENT' ? 4 : 24;
   const radius = 68;
   const circumference = 2 * Math.PI * radius;
-  // Let's make the progress ring cover ~75% of the circle like in the mockup
-  const strokeDashoffset = circumference * 0.28;
+  const progressRatio = isOverdue
+    ? 1
+    : Math.max(0.08, Math.min(1, displayMinutes / (targetHours * 60)));
+  const strokeDashoffset = circumference * (1 - progressRatio);
 
   return (
     <div className="bento-card p-6 flex flex-col justify-between items-center relative overflow-hidden h-full group">
@@ -108,11 +111,18 @@ export const BentoSlaGauge: React.FC<BentoSlaGaugeProps> = ({ currentItem, urgen
       <div className="w-full pt-3 border-t border-slate-800/80 flex items-center justify-between text-xs text-slate-400">
         <span className="flex items-center space-x-1.5">
           <Clock className="w-3.5 h-3.5 text-cyan-400" />
-          <span>4h Target SLA</span>
+          <span>{targetHours}h Target SLA</span>
         </span>
-        <span className="text-emerald-400 font-semibold text-[11px]">
-          94% On Track
-        </span>
+        {isOverdue ? (
+          <span className="text-rose-400 font-semibold text-[11px] flex items-center space-x-1">
+            <ShieldAlert className="w-3.5 h-3.5" />
+            <span>SLA Breached</span>
+          </span>
+        ) : (
+          <span className="text-emerald-400 font-semibold text-[11px]">
+            {Math.round(progressRatio * 100)}% Left
+          </span>
+        )}
       </div>
     </div>
   );

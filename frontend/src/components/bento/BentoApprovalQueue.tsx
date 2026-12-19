@@ -111,7 +111,7 @@ export const BentoApprovalQueue: React.FC<BentoApprovalQueueProps> = ({ awaiting
                 {/* Item Details */}
                 <div className="min-w-0 pr-2">
                   <div className="flex items-center space-x-1.5">
-                    <span className="font-mono text-[10px] text-purple-300 font-bold">{item.id}</span>
+                    <span className="font-mono text-[10px] text-purple-300 font-bold whitespace-nowrap">{item.id}</span>
                     <span className="text-[10px] uppercase font-semibold text-slate-400 px-1.5 py-0.2 rounded bg-slate-900 border border-slate-700/60">
                       {item.team_id.replace('team-', '')}
                     </span>
@@ -157,11 +157,11 @@ export const BentoApprovalQueue: React.FC<BentoApprovalQueueProps> = ({ awaiting
       </div>
 
       {/* Footer: Authentic Signer Attribution */}
-      <div className="pt-3 border-t border-slate-800/80 mt-2 text-[11px] text-slate-400 flex items-center justify-between">
-        <span className="truncate">
+      <div className="pt-3 border-t border-slate-800/80 mt-2 text-[11px] text-slate-400 flex items-center justify-between gap-2">
+        <span className="truncate min-w-0">
           Signer: <span className="text-slate-200 font-semibold">{currentUser?.name || 'Unauthenticated'}</span>
         </span>
-        <span className="text-[10px] text-purple-400 font-mono">RBAC Enforced</span>
+        <span className="text-[10px] text-purple-400 font-mono whitespace-nowrap flex-shrink-0">RBAC Enforced</span>
       </div>
     </div>
   );

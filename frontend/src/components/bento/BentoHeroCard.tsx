@@ -141,9 +141,11 @@ export const BentoHeroCard: React.FC<BentoHeroCardProps> = ({ data, isLoading, o
 
         {/* Hero Title with Priority Glow */}
         <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-white mb-1">
-          <span className="text-rose-400 filter drop-shadow-[0_0_8px_rgba(244,63,94,0.6)] mr-2">
-            {priority === 'URGENT' ? 'P0 Incident:' : priority === 'HIGH' ? 'P1 Urgent:' : 'Work Stream:'}
-          </span>
+          {!/^(P[0-3]\b|Incident\b)/i.test(title) && (
+            <span className="text-rose-400 filter drop-shadow-[0_0_8px_rgba(244,63,94,0.6)] mr-2">
+              {priority === 'URGENT' ? 'P0 Incident:' : priority === 'HIGH' ? 'P1 Urgent:' : 'Work Stream:'}
+            </span>
+          )}
           <span>{title}</span>
         </h2>
         <p className="text-xs text-slate-400 mb-6 font-medium">
