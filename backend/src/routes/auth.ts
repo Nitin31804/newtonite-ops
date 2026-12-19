@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import { Router, Request, Response } from 'express';
 import bcrypt from 'bcryptjs';
 import { v4 as uuidv4 } from 'uuid';
@@ -344,10 +345,16 @@ router.post('/setup', async (req: Request, res: Response): Promise<void> => {
       return;
     }
 
-    // Security Gate 2: If a SETUP_TOKEN is configured, require caller to provide the exact secret.
+    // Security Gate 2: If a SETUP_TOKEN is configured, require caller to provide the exact secret (constant-time).
     if (configuredToken) {
-      const incomingToken = req.body.setupToken || (req.headers['x-setup-token'] as string);
-      if (!incomingToken || incomingToken !== configuredToken) {
+      const incomingToken = String(req.body?.setupToken || req.headers['x-setup-token'] || '');
+      const expectedBuf = Buffer.from(configuredToken, 'utf8');
+      const incomingBuf = Buffer.from(incomingToken, 'utf8');
+      if (
+        !incomingToken ||
+        expectedBuf.length !== incomingBuf.length ||
+        !crypto.timingSafeEqual(expectedBuf, incomingBuf)
+      ) {
         res.status(401).json({
           error: 'Unauthorized: Invalid or missing setup security token (X-Setup-Token).',
         });

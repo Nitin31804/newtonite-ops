@@ -19,8 +19,10 @@ ENV PORT=4000
 COPY package*.json ./
 RUN npm ci --only=production
 
-COPY --from=builder /app/dist ./dist
+COPY --from=builder --chown=node:node /app/dist ./dist
+RUN chown -R node:node /app
 
+USER node
 EXPOSE 4000
 
 CMD ["sh", "-c", "node dist/db/seed.js && node dist/index.js"]

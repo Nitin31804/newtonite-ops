@@ -9,6 +9,7 @@ import statsRoutes from './routes/stats.js';
 
 export function createApp() {
   const app = express();
+  app.set('trust proxy', 1);
 
   // 1. Helmet security headers (CSP, HSTS, XSS protection, anti-clickjacking)
   app.use(helmet());
